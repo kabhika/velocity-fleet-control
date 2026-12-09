@@ -1,36 +1,38 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Velocity Fleet Control (prototype)
 
-## Getting Started
+Clickable prototype of an action centred fleet maintenance dashboard for Velocity Transport Solutions.
+Built by Coralstone Services. Static data, no backend, nothing deployed.
 
-First, run the development server:
+## Run it
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev          # http://localhost:3000
+# or a production build
+npm run build && npm start
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Node 20 or newer.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## What is in it
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+- Today: the six client questions as tiles (workshop spend, tyre spend, open defects, services overdue, services due in 30 days, invoices due), top 5 actions, priority matrix. Every number clicks through.
+- `/list/<view>`: drill down lists with search. Rows open the asset, defect or invoice.
+- `/fleet`, `/fleet/<id>`: asset register and asset detail (what needs doing, defects, history, invoices, tyres).
+- `/defects`, `/invoices` with detail pages.
+- `/rules`: the draft priority rules and assumptions to confirm with Velocity.
+- Tick an action to mark it handled (stored in this browser only).
 
-## Learn More
+## Data
 
-To learn more about Next.js, take a look at the following resources:
+- `src/data/fleet.json` is exported from the cleaned workbook: 54 assets, 133 jobs, 8 tyre events. Defects and Expenses are empty in the workbook and no job has a cost.
+- `src/data/sample.ts` holds clearly labelled SAMPLE defects, invoices and five sample services so every screen has something to show. Switch it off with the Sample data toggle.
+- Refresh the JSON: `python3 -I scripts/export_json.py <workbook.xlsx> src/data`
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Where the logic lives
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+`src/lib/engine.ts`: service due dates, priority quadrants, top 5, spend and KPIs. All rules are drafts.
 
-## Deploy on Vercel
+UI primitives in `src/components/ui` follow shadcn conventions but were written by hand because the shadcn registry was not reachable from the build environment. They can be swapped for `npx shadcn add` versions later.
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+See `HOSTING.md` for the hosting and connectivity plan.

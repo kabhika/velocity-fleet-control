@@ -1,69 +1,98 @@
-import Image from "next/image";
+"use client";
+import Link from "next/link";
+import { useFleet } from "@/components/fleet-provider";
+import { ActionRow, KpiTile, Q_STYLE } from "@/components/fleet-ui";
+import { PriorityMatrix } from "@/components/matrix";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { fmtDate, fmtLongDate, money } from "@/lib/dates";
+import { cn } from "@/lib/utils";
 
-export default function Home() {
+export default function Today() {
+  const { today, kpis, top5, byQuadrant, actions, fyStart, workshopInvoices, tyreInvoices, costedJobs } = useFleet();
+  const q1 = byQuadrant("Q1").length, q2 = byQuadrant("Q2").length;
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
+    <div className="space-y-8">
+      <section className="rise grid gap-6 lg:grid-cols-[1.1fr_1fr] lg:items-end">
+        <div>
+          <div className="mb-2 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.18em] text-ink-mute">
+            <span className={cn("h-2 w-2 rounded-full", q1 ? "live-dot bg-signal-red" : "bg-moss")} />
+            {fmtLongDate(today)}
+          </div>
+          <h1 className="font-display text-4xl font-bold leading-[1.02] tracking-tight text-ink md:text-[56px]">
+            {q1 + q2 > 0 ? <>{q1 + q2} {q1 + q2 === 1 ? "thing needs" : "things need"} you <span className="text-signal-red">this week.</span></> : <>Fleet is clear <span className="text-moss">this week.</span></>}
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+          <p className="mt-3 max-w-xl text-[15px] text-ink-soft">
+            {q1} to do now, {q2} to do this week, {actions.length - q1 - q2} to plan or tidy up across {kpis.fleet} assets. Click any number to see the vehicles or invoices behind it.
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+        <div className="flex gap-2 lg:justify-end">
+          {(["Q1", "Q2", "Q3", "Q4"] as const).map((q) => (
+            <Link key={q} href={`/list/${q.toLowerCase()}`} className="flex-1 rounded-lg border border-line bg-surface px-3 py-2 text-center transition hover:border-ink/30 lg:flex-none lg:min-w-[86px]">
+              <div className={cn("font-display text-2xl font-bold tabular-nums", Q_STYLE[q].text)}>{byQuadrant(q).length}</div>
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-ink-mute">{q}</div>
+            </Link>
+          ))}
         </div>
-      </main>
+      </section>
+
+      <section>
+        <div className="mb-3 flex items-baseline justify-between">
+          <h2 className="font-display text-[15px] font-semibold uppercase tracking-[0.08em]">The six questions</h2>
+          <span className="text-xs text-ink-mute">Spend is this financial year, ex GST, from {fmtDate(fyStart)}</span>
+        </div>
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+          <KpiTile delay={40} href="/list/spend-workshop" label="Workshop and maintenance spend" value={money(kpis.workshopSpend)} tone="grey"
+            sub={workshopInvoices.length ? `${workshopInvoices.length} invoices` : `${costedJobs.length} costed job${costedJobs.length === 1 ? "" : "s"}, ${kpis.uncostedJobs} with no cost`} />
+          <KpiTile delay={80} href="/list/spend-tyres" label="Tyre spend" value={money(kpis.tyreSpend)} tone="grey"
+            sub={`${kpis.tyreEvents} tyre jobs, ${tyreInvoices.length} invoices`} />
+          <KpiTile delay={120} href="/list/defects-open" label="Open defects and breakdowns" value={kpis.openDefects} tone="amber"
+            sub={kpis.offRoad ? `${kpis.offRoad} vehicles off road` : "None off road"} />
+          <KpiTile delay={160} href="/list/services-overdue" label="Services overdue" value={kpis.overdue} tone="red" sub="Book now" />
+          <KpiTile delay={200} href="/list/services-due-30" label="Services due next 30 days" value={kpis.dueNext30} tone="amber"
+            sub={`${kpis.due7} within 7 days`} />
+          <KpiTile delay={240} href="/list/invoices-due" label="Invoices due" value={kpis.invoicesDue} tone="blue"
+            sub={kpis.invoicesDue ? `${money(kpis.invoicesDueValue)} inc GST, ${kpis.overdueInvoices} overdue` : "None in next 30 days"} />
+        </div>
+        <div className="mt-3 flex flex-wrap gap-2 text-[13px]">
+          <MiniStat href="/list/vor" label="Off road" value={kpis.offRoad} tone="text-signal-red" />
+          <MiniStat href="/list/services-due-7" label="Due within 7 days" value={kpis.due7} tone="text-[#9a6400]" />
+          <MiniStat href="/list/invoices-overdue" label="Invoices overdue" value={kpis.overdueInvoices} tone="text-steel" />
+          <MiniStat href="/list/repeat-repairs" label="Repeat repair assets" value={kpis.repeat} tone="text-steel" />
+          <MiniStat href="/list/data-gaps" label="Record gaps" value={kpis.gaps} tone="text-ink-soft" />
+        </div>
+      </section>
+
+      <section className="grid gap-6 xl:grid-cols-[1fr_1.3fr]">
+        <Card className="rise self-start overflow-hidden" style={{ animationDelay: "200ms" }}>
+          <CardHeader>
+            <div>
+              <CardTitle>Top 5 actions</CardTitle>
+              <p className="mt-1 text-xs text-ink-mute">Most critical first, then most overdue. Tick when handled.</p>
+            </div>
+            <Link href="/priorities" className="text-xs font-semibold text-steel hover:underline">All {actions.length} &rarr;</Link>
+          </CardHeader>
+          <div className="divide-y divide-line">
+            {top5.map((a, i) => <ActionRow key={a.id} action={a} index={i} />)}
+            {top5.length === 0 && <CardContent className="text-sm text-ink-mute">No open actions.</CardContent>}
+          </div>
+        </Card>
+        <div className="rise" style={{ animationDelay: "280ms" }}>
+          <div className="mb-3 flex items-baseline justify-between">
+            <h2 className="font-display text-[15px] font-semibold uppercase tracking-[0.08em]">Priority matrix</h2>
+            <Link href="/rules" className="text-xs text-ink-mute hover:text-ink">Draft rules, confirm with Velocity</Link>
+          </div>
+          <PriorityMatrix />
+        </div>
+      </section>
     </div>
+  );
+}
+
+function MiniStat({ href, label, value, tone }: { href: string; label: string; value: number; tone: string }) {
+  return (
+    <Link href={href} className="inline-flex items-center gap-2 rounded-full border border-line bg-surface px-3 py-1.5 transition hover:border-ink/30">
+      <span className={cn("font-display text-base font-bold tabular-nums", value ? tone : "text-ink/25")}>{value}</span>
+      <span className="text-ink-soft">{label}</span>
+    </Link>
   );
 }
