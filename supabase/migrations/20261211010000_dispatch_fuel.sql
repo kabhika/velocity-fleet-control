@@ -26,6 +26,7 @@ create table public.dispatch_jobs (
 );
 create index dispatch_jobs_date_idx on public.dispatch_jobs (date);
 create index dispatch_jobs_truck_idx on public.dispatch_jobs (truck, date);
+create index dispatch_jobs_file_idx on public.dispatch_jobs (file_id);
 
 create table public.fuel_entries (
   id        text primary key,
@@ -35,6 +36,7 @@ create table public.fuel_entries (
   sheet text, sheet_row int
 );
 create index fuel_entries_truck_idx on public.fuel_entries (truck, date);
+create index fuel_entries_file_idx on public.fuel_entries (file_id);
 
 alter table public.source_files  enable row level security;
 alter table public.dispatch_jobs enable row level security;
