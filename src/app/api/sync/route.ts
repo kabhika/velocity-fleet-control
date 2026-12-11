@@ -1,7 +1,10 @@
 // Reads Velocity's live workbooks from SharePoint (read only) and rebuilds the tables.
-// Called by Vercel Cron (vercel.json) with Authorization: Bearer $CRON_SECRET.
+// Called by Vercel Cron (vercel.json) with Authorization: Bearer $CRON_SECRET (GET),
+// or by a signed in admin from the "Sync now" button (POST). Crons only run on production,
+// so on preview deployments the button is the only way to sync.
 // Skips the download when no file's eTag has changed since the last good run.
 import { NextResponse, type NextRequest } from "next/server";
+import { currentMember } from "@/lib/fleet-data";
 import { createAdminClient } from "@/lib/supabase/server";
 import { fileContent, fileMeta, itemContent, listWorkbooks } from "@/lib/sync/graph";
 import { parseDispatch } from "@/lib/sync/parse-dispatch";
@@ -17,7 +20,16 @@ export async function GET(request: NextRequest) {
   if (!secret || request.headers.get("authorization") !== `Bearer ${secret}`) {
     return NextResponse.json({ error: "unauthorised" }, { status: 401 });
   }
-  const force = request.nextUrl.searchParams.get("force") === "1";
+  return runSync(request.nextUrl.searchParams.get("force") === "1");
+}
+
+export async function POST() {
+  const { member } = await currentMember();
+  if (member?.role !== "admin") return NextResponse.json({ error: "admins only" }, { status: 403 });
+  return runSync(true);
+}
+
+async function runSync(force: boolean) {
   const db = createAdminClient();
   const { data: last } = await db.from("sync_runs").select("source_etag").eq("ok", true).not("source_etag", "is", null)
     .order("id", { ascending: false }).limit(1).maybeSingle();
