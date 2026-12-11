@@ -59,7 +59,7 @@ export function DefectTable({ rows, empty = "No defects." }: { rows: Defect[]; e
               <TD className="max-w-[340px]"><span className="font-medium">{d.description}</span> {d.offRoad && <Badge tone="red" className="ml-1">Off road</Badge>} {d.sample && <SampleTag />}</TD>
               <TD><SeverityPill sev={d.severity} /></TD>
               <TD className="whitespace-nowrap text-ink-soft">{d.status}</TD>
-              <TD className="whitespace-nowrap">{fmtDate(d.reported)} <span className="ml-1 font-mono text-xs text-ink-mute">{d.status === "Closed" ? "" : `${daysBetween(d.reported, today)}d`}</span></TD>
+              <TD className="whitespace-nowrap">{fmtDate(d.reported)} <span className="ml-1 font-mono text-xs text-ink-mute">{d.status === "Closed" || !d.reported ? "" : `${daysBetween(d.reported, today)}d`}</span></TD>
               <TD className={cn("whitespace-nowrap", late && "font-semibold text-signal-red")}>{d.target ? fmtDate(d.target) : "Not set"}{late && " · missed"}</TD>
               <TD className="text-ink-soft">{d.assignedTo ?? <span className="text-ink-mute">Unassigned</span>}</TD>
             </TR>

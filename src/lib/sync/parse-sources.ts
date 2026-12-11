@@ -235,11 +235,13 @@ export async function parseInvoices(buf: Buffer | ArrayBuffer, file: string): Pr
       const status = pending <= 0.005 || /^PAID/i.test(comment ?? "") ? "Paid" : paidAmt && paidAmt > 0 && pending < total ? "Part Paid" : "Unpaid";
       const key = `${supplier}|${number ?? hash(r.cells)}`.toUpperCase().replace(/\s+/g, "");
       const exGst = Math.round((total / 1.1) * 100) / 100;
+      const { issue, due, swapped } = fixInvoiceDates(parseDate(r.cells[I.issue]), parseDate(r.cells[I.due]), tabMonth(sh.name));
+      if (swapped) out.warnings.push(`${sh.name} row ${r.n} (${supplier} ${number ?? ""}): day and month looked swapped, read as ${swapped}.`);
       const row = {
-        id: `INV-${hash(key)}`, invoice_date: parseDate(r.cells[I.issue]), supplier, number,
+        id: `INV-${hash(key)}`, invoice_date: issue, supplier, number,
         asset_id: null, category: guessCategory(supplier), description: comment, ex_gst: exGst,
         gst: Math.round((total - exGst) * 100) / 100, approved_by: null, status,
-        due: parseDate(r.cells[I.due]), paid: null, doc_ref: `${sh.name} row ${r.n}`,
+        due, paid: null, doc_ref: `${sh.name} row ${r.n}`,
         notes: `Total $${total.toFixed(2)} inc GST (GST assumed), pending $${pending.toFixed(2)}.`, sheet_row: r.n,
       };
       const prev = latest.get(key);
@@ -249,6 +251,28 @@ export async function parseInvoices(buf: Buffer | ArrayBuffer, file: string): Pr
   out.invoices = [...latest.values()].map((v) => v.row);
   return out;
 }
+/** Swap day and month of an ISO date when both are 12 or less (US locale entry), else null. */
+export function swapDayMonth(iso: string | null): string | null {
+  if (!iso) return null;
+  const [y, m, d] = iso.split("-");
+  return +d <= 12 && d !== m ? `${y}-${d}-${m}` : null;
+}
+
+/**
+ * The invoice workbook has dates typed as day/month but stored as month/day (e.g. 2 Dec saved as 12 Feb).
+ * Fix only when the date is impossible as stored: an issue date after the tab's month, or a due date
+ * before the issue date, and the swapped date is consistent.
+ */
+export function fixInvoiceDates(issue: string | null, due: string | null, tab: string | null) {
+  const notes: string[] = [];
+  const tabEnd = tab ? `${tab}-31` : null;
+  const si = swapDayMonth(issue);
+  if (issue && si && tabEnd && issue > tabEnd && si <= tabEnd) { notes.push(`issue ${si}`); issue = si; }
+  const sd = swapDayMonth(due);
+  if (due && sd && issue && due < issue && sd >= issue) { notes.push(`due ${sd}`); due = sd; }
+  return { issue, due, swapped: notes.length ? notes.join(", ") : null };
+}
+
 function guessCategory(supplier: string) {
   const s = supplier.toUpperCase();
   if (/TYRE|TIRE/.test(s)) return "Tyres";
@@ -295,7 +319,21 @@ export function mergeSources(parts: Parsed[]): Parsed {
     out.tyres.push(...p.tyres); out.raw.push(...p.raw); out.warnings.push(...p.warnings);
   }
   const seen = (id: unknown) => { if (id && !assets.has(id as string)) assets.set(id as string, { id, rego: id, type: "Unknown", notes: "Seen in records, not on the rego list." }); };
+  const listed = new Set(assets.keys());
+  // Regos are often typed with O for 0 or I for 1. Map those to the listed unit instead of creating a new one.
+  const look = (r: string) => r.replace(/O/g, "0").replace(/I/g, "1");
+  const byLook = new Map([...listed].map((id) => [look(id), id]));
+  const aliased = new Map<string, string>();
+  for (const row of [...out.services, ...out.defects]) {
+    const id = row.asset_id as string | null;
+    if (!id || listed.has(id)) continue;
+    const to = byLook.get(look(id));
+    if (to) { aliased.set(id, to); row.asset_id = to; }
+  }
+  if (aliased.size) out.warnings.push(`Read ${[...aliased].map(([a, b]) => `${a} as ${b}`).join(", ")} (letter O or I typed for 0 or 1).`);
   out.services.forEach((s) => seen(s.asset_id)); out.defects.forEach((d) => seen(d.asset_id));
+  const extra = [...assets.keys()].filter((id) => !listed.has(id)).sort();
+  if (listed.size && extra.length) out.warnings.push(`${extra.length} regos appear in the service or defect sheets but not on the rego list (typos, duplicates or missing units): ${extra.join(", ")}.`);
   out.assets = [...assets.values()].map((a) => ({
     id: a.id, rego: a.rego ?? a.id, type: a.type ?? "Unknown", make: a.make ?? null, model: a.model ?? null, year: a.year ?? null,
     vin: a.vin ?? null, unit: null, depot: null, in_service: null, odometer: null, engine_hours: null,

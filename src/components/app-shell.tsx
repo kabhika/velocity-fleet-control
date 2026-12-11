@@ -12,6 +12,8 @@ const NAV = [
   { href: "/fleet", label: "Fleet" },
   { href: "/defects", label: "Defects" },
   { href: "/invoices", label: "Invoices" },
+  { href: "/dispatch", label: "Dispatch" },
+  { href: "/fuel", label: "Fuel" },
   { href: "/rules", label: "How it works" },
 ];
 

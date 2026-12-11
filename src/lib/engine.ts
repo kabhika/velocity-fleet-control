@@ -94,8 +94,9 @@ export function derive(data: FleetData, today: string, handled: Set<string>) {
   }
 
   for (const d of data.defects.filter(isOpen)) {
-    const daysOpen = daysBetween(d.reported, today);
-    const base = { assetId: d.assetId, href: `/defects/${d.id}`, sample: d.sample, badge: `${daysOpen}d open` };
+    // Some defect rows have no date: show "no date" and sort them as if reported today.
+    const daysOpen = d.reported ? daysBetween(d.reported, today) : 0;
+    const base = { assetId: d.assetId, href: `/defects/${d.id}`, sample: d.sample, badge: d.reported ? `${daysOpen}d open` : "no date" };
     const late = d.target && daysBetween(today, d.target) < 0 ? ` Target ${fmtDate(d.target)} missed.` : "";
     if (d.offRoad)
       actions.push({ ...base, id: `def-${d.id}`, quadrant: "Q1", kind: "vehicle_off_road",
