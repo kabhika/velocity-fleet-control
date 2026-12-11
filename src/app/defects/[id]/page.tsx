@@ -32,7 +32,7 @@ export default function DefectDetail() {
         <CardContent>
           <dl className="grid grid-cols-2 gap-x-6 md:grid-cols-4">
             <Field label="Reported">{fmtDate(d.reported)}</Field>
-            <Field label="Days open">{d.status === "Closed" ? "Closed" : daysBetween(d.reported, f.today)}</Field>
+            <Field label="Days open">{d.status === "Closed" ? "Closed" : d.reported ? daysBetween(d.reported, f.today) : "No date recorded"}</Field>
             <Field label="Reported by">{d.reportedBy}</Field>
             <Field label="Location">{d.location}</Field>
             <Field label="Repair required">{d.action}</Field>
