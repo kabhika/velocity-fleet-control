@@ -1,6 +1,6 @@
 import type { SourceKind } from "./parse-sources";
 
-export type Source = { kind: SourceKind; site: string; path: string };
+export type Source = { kind: SourceKind; site: string; path: string; library?: string };
 
 /**
  * The live Velocity workbooks (read only). Paths are inside each site's default
@@ -16,4 +16,11 @@ export const DEFAULT_SOURCES: Source[] = [
 export function sources(): Source[] {
   const raw = process.env.SP_SOURCES;
   return raw ? (JSON.parse(raw) as Source[]) : DEFAULT_SOURCES;
+}
+
+/** Folder of weekly dispatch workbooks, synced file by file. Override with SP_DISPATCH (same shape). */
+export const DEFAULT_DISPATCH = { site: "/sites/VelocityTransport", library: "Operations", folder: "/Daily Dispatch Advice/2026" };
+export function dispatchSource() {
+  const raw = process.env.SP_DISPATCH;
+  return raw ? (JSON.parse(raw) as typeof DEFAULT_DISPATCH) : DEFAULT_DISPATCH;
 }

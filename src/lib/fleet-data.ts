@@ -18,13 +18,13 @@ export async function loadFleet(): Promise<{ data: FleetData; meta: LiveMeta }> 
   const [assets, services, tyres, defects, invoices, runs, handled] = await Promise.all([
     all("assets").order("id"), all("services").order("date"), all("tyres").order("date"),
     all("defects").order("reported"), all("invoices").order("invoice_date"),
-    db.from("sync_runs").select("*").order("id", { ascending: false }).limit(5),
+    db.from("sync_runs").select("*").order("id", { ascending: false }).limit(20),
     db.from("action_handled").select("action_id"),
   ]);
   const err = [assets, services, tyres, defects, invoices, runs, handled].find((x) => x.error)?.error;
   if (err) throw new Error(err.message);
 
-  const good = (runs.data as R[]).find((r) => r.ok === true);
+  const good = (runs.data as R[]).find((r) => r.ok === true && r.counts != null);
   const latest = (runs.data as R[])[0];
 
   const data: FleetData = {
