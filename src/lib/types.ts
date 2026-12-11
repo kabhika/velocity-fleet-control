@@ -29,7 +29,7 @@ export type Defect = {
   cost: number | null; notes: string | null; sample?: boolean;
 };
 
-export type PayStatus = "Not Received" | "Awaiting Approval" | "Approved" | "Part Paid" | "Paid" | "Disputed";
+export type PayStatus = "Unpaid" | "Not Received" | "Awaiting Approval" | "Approved" | "Part Paid" | "Paid" | "Disputed";
 
 export type Invoice = {
   id: string; invoiceDate: string; supplier: string; number: string; assetId: string | null;
