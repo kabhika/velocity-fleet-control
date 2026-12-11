@@ -15,7 +15,7 @@ const DETAIL: Record<string, string[]> = {
 };
 
 export default function Rules() {
-  const { data } = useFleet();
+  const { data, live } = useFleet();
   return (
     <div className="max-w-4xl space-y-6">
       <PageHeader eyebrow="How it works" title="Priority rules" />
@@ -34,7 +34,9 @@ export default function Rules() {
           <p><Badge tone="amber">Guess</Badge> Next service = last Scheduled Service + {data.settings.defaultIntervalMonths} months for every asset, because no asset has its own interval yet. Km based intervals need odometer readings.</p>
           <p><Badge tone="amber">Guess</Badge> Medium defects go in Q3, Low defects in Q4.</p>
           <p><Badge tone="amber">Guess</Badge> Spend is this financial year (from 1 July), ex GST. Invoices are the spend source when present, otherwise job costs, so nothing is counted twice.</p>
-          <p><Badge tone="grey">Data</Badge> Exported from {data.source} on {fmtDate(data.exportedAt.slice(0, 10))}. The Defects and Expenses registers are empty, and no job has a cost, so the sample data switch fills those screens for the demo.</p>
+          <p><Badge tone="grey">Data</Badge> {live
+            ? <>Read from {data.source} on SharePoint, last synced {fmtDate(data.exportedAt.slice(0, 10))}. The app checks the workbook every minute and updates every open screen when it changes. Edit the workbook as usual; the app never writes to it.</>
+            : <>Exported from {data.source} on {fmtDate(data.exportedAt.slice(0, 10))}. The Defects and Expenses registers are empty, and no job has a cost, so the sample data switch fills those screens for the demo.</>}</p>
         </CardContent>
       </Card>
       <p className={cn("text-xs text-ink-mute")}>Marking an action as handled is stored in this browser only. In the real build it would be saved for everyone with who and when.</p>
